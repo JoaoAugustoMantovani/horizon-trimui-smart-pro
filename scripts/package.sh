@@ -37,6 +37,8 @@ else
 fi
 if [[ $kind == game ]]; then
     install -m 755 "$ROOT/port/Horizon TrimUI.sh" "$roms/"
+    cp "$ROOT/PORTING.md" "$stage/"
+    entries+=(PORTING.md)
     install -m 755 "$ROOT/build/horizon-official" "$payload/"
     mkdir -p "$payload/lib" "$payload/licenses"
     cp "$src/LICENSE" "$src/THIRD_PARTY_NOTICES.md" "$payload/licenses/"
@@ -54,7 +56,7 @@ if [[ $kind == game ]]; then
     git -C "$src" archive --format=tar --prefix=horizon-r36h/ "$HORIZON_REV" |
         tar -xf - -C "$stage/source"
     cp -r "$ROOT"/{native,patches,port,scripts} "$stage/source/horizon-trimui/"
-    cp "$ROOT"/{README,BUILD,PROGRESS,TODO}.md "$stage/source/horizon-trimui/"
+    cp "$ROOT"/{README,BUILD,PROGRESS,TODO,PORTING}.md "$ROOT/port_builder.py" "$stage/source/horizon-trimui/"
     tar -C "$stage/source" -czf "$stage/$name-source.tar.gz" horizon-r36h horizon-trimui
     cp "$ROOT"/patches/*.patch "$payload/licenses/"
     printf '%s\n' \

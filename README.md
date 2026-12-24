@@ -2,9 +2,13 @@
 
 An experimental port of Horizon R36H for the TrimUI Smart Pro (TG5040) running CrossMix OS. The game runs locally on Linux AArch64 using the firmware's EGL/OpenGL ES driver. Preparing game resources requires your own copy of Minecraft Java Edition 26.3.
 
+## Downloads and porting guide
+
+Download the ARM64 game, diagnostics, and optional Momawd add-on from the [v0.1.0 release](https://github.com/JoaoAugustoMantovani/horizon-trimui-smart-pro/releases/tag/v0.1.0). For a build from source, follow the [step-by-step porting guide](PORTING.md) or run `python3 port_builder.py` on Linux or Ubuntu on WSL2.
+
 ## Install on CrossMix
 
-1. Extract the ZIP from `dist/` to the root of the microSD card. Merge it with the existing `Roms/PORTS` and `Data/ports` folders.
+1. Extract the game ZIP from the release or `dist/` to the root of the microSD card. Merge it with the existing `Roms/PORTS` and `Data/ports` folders.
 2. From the CrossMix game tab, press **MENU → Refresh Roms**, then open **PORTS → Horizon Diagnostics**. The screen should show red, green, and blue in that order. Move both analog sticks and press the D-pad, A/B/X/Y, L1/L2/R1/R2, Start, and Select during the input test. [CrossMix game list instructions](https://github.com/cizia64/CrossMix-OS/wiki/emulators)
 3. Check `Data/ports/horizon-trimui/logs/probe.log`. The expected result is `EGL=0 controls=0`. Check the events for each physical control as well.
 4. If you installed the game ZIP, open **Horizon TrimUI**. With an empty resource folder, the launcher requests that the preview exit after 45 seconds. Then prepare your resources and create a test world to check the menu, world loading, movement, camera, and saving.
@@ -34,8 +38,8 @@ The port inherits evdev input and controller mappings from Horizon R36H through 
 | L2 / R2 | Use / attack |
 | Start / Select | Pause / change perspective |
 
-To quit, save and close the world from the pause menu, then choose the option to quit Horizon. The launcher copies the initial settings on first launch. The profile uses a render distance of 2 chunks, a simulation distance of 3 chunks, an internal resolution of 640 × 360 on the 1280 × 720 panel, a 30 FPS cap, and audio disabled. Logs record RSS, peak RSS, swap usage, startup, and errors.
+To quit, save and close the world from the pause menu, then choose the option to quit Horizon. The launcher copies the initial settings on first launch. The profile uses a render distance of 2 chunks, a simulation distance of 2 chunks, an internal resolution of 640 × 360 on the 1280 × 720 panel, a 30 FPS cap, and audio disabled. Logs record RSS, peak RSS, swap usage, startup, and errors.
 
 ## Build and status
 
-EGL output, physical controls, launch from the CrossMix menu, and gameplay still need validation on a TrimUI Smart Pro. [Build instructions](BUILD.md) · [Progress and test results](PROGRESS.md)
+The CrossMix baseline has launched, opened a world, and responded to the built-in controller on a TrimUI Smart Pro. The optional mod was validated in an ARM64 development smoke test. [Build instructions](BUILD.md) · [Progress and test results](PROGRESS.md)

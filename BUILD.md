@@ -1,5 +1,7 @@
 # Build instructions
 
+For a first build, follow the [step-by-step porting guide](PORTING.md). The guide includes the Python builder and the terminal workflow.
+
 Use x86-64 Linux or Ubuntu on WSL2. The toolchain script installs Rust 1.97.0 and Zig 0.14.1 in your user cache. The build pins the Horizon R36H commit and uses Cargo.lock with `--locked`. The target is Cortex-A53 AArch64 with glibc 2.33. The locked Wasmtime and Cranelift dependencies require Rust 1.97.
 
 On Ubuntu, install the host tools below. Install a Java 25 JDK to prepare game resources.
