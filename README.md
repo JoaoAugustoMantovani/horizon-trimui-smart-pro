@@ -5,7 +5,7 @@ An experimental port of Horizon R36H for the TrimUI Smart Pro (TG5040) running C
 ## Install on CrossMix
 
 1. Extract the ZIP from `dist/` to the root of the microSD card. Merge it with the existing `Roms/PORTS` and `Data/ports` folders.
-2. Refresh the CrossMix game list and open **PORTS → Horizon Diagnostics**. The screen should show red, green, and blue in that order. Move both analog sticks and press the D-pad, A/B/X/Y, L1/L2/R1/R2, Start, and Select during the input test.
+2. From the CrossMix game tab, press **MENU → Refresh Roms**, then open **PORTS → Horizon Diagnostics**. The screen should show red, green, and blue in that order. Move both analog sticks and press the D-pad, A/B/X/Y, L1/L2/R1/R2, Start, and Select during the input test. [CrossMix game list instructions](https://github.com/cizia64/CrossMix-OS/wiki/emulators)
 3. Check `Data/ports/horizon-trimui/logs/probe.log`. The expected result is `EGL=0 controls=0`. Check the events for each physical control as well.
 4. If you installed the game ZIP, open **Horizon TrimUI**. With an empty resource folder, the launcher requests that the preview exit after 45 seconds. Then prepare your resources and create a test world to check the menu, world loading, movement, camera, and saving.
 

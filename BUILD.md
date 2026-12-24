@@ -21,6 +21,8 @@ On Windows, run the Bash commands from the project root in WSL. Set `HORIZON_BUI
 
 ALSA 1.2.4 and udev 247.3 come from pinned Debian Bullseye ARM64 packages. The firmware supplies glibc and the PowerVR driver and its libraries. The launcher loads the firmware's EGL library by absolute path because CrossMix also ships a GL4ES EGL library. The companion source archive contains the corresponding fork source, patches, build scripts, and port files.
 
+On PowerVR, the client and the diagnostics look for core OpenGL ES functions in the firmware's GLES client library and fall back to EGL symbol lookup. Set `HORIZON_PVR_GLES` to the path of a specific firmware library when testing a different driver layout.
+
 To prepare game resources, `scripts/prepare-resources.sh` builds `horizon-prepare` for the development machine and passes your local installation paths to it. The fork stores intermediate files in `.local` inside the Linux cache. Keep that directory and the prepared resources local.
 
 ## Pinned references

@@ -34,6 +34,8 @@ export HORIZON_PVR_EGL
 printf 'EGL=%s\n' "$HORIZON_PVR_EGL"
 
 if [ "$mode" = probe ]; then
+    printf 'Firmware graphics libraries:\n'
+    ls -l /usr/lib/libEGL.so* /usr/lib/libGLESv2.so* /usr/trimui/lib/libGLESv2.so* 2>/dev/null || true
     chmod u+x ./horizon-probe
     video=0
     input=0

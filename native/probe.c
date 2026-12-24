@@ -4,6 +4,7 @@
 #include <linux/input.h>
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -11,6 +12,32 @@
 typedef void *EGLHandle;
 typedef unsigned EGLBoolean;
 typedef void (*GLProc)(void);
+
+static void *open_gles(void) {
+    const char *path = getenv("HORIZON_PVR_GLES");
+    const char *names[] = {
+        "/usr/lib/libGLESv2.so.2", "/usr/lib/libGLESv2.so", "/usr/lib/libGLESv2.so.1",
+        "libGLESv2.so.2", "libGLESv2.so", "libGLESv2.so.1",
+    };
+    const char **candidates = path && *path ? &path : names;
+    size_t count = candidates == names ? sizeof names / sizeof names[0] : 1;
+    for (size_t i = 0; i < count; i++) {
+        void *library = dlopen(candidates[i], RTLD_NOW | RTLD_LOCAL);
+        if (library) {
+            printf("GLES: loaded %s\n", candidates[i]);
+            return library;
+        }
+    }
+    fprintf(stderr, "GLES: %s\n", dlerror());
+    return NULL;
+}
+
+static void *gl_symbol(void *library, GLProc (*get_proc)(const char *), const char *name) {
+    void *symbol = library ? dlsym(library, name) : NULL;
+    if (!symbol) symbol = (void *)get_proc(name);
+    if (!symbol) fprintf(stderr, "GLES: missing %s\n", name);
+    return symbol;
+}
 
 enum {
     EGL_RED_SIZE = 0x3024,
@@ -63,6 +90,7 @@ static int graphics(const char *library) {
     const int surface_attrs[] = {EGL_NONE};
     const int context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     EGLHandle display = display_for(NULL), config = NULL, surface = NULL, ctx = NULL;
+    void *gles = NULL;
     int major, minor, count = 0, rc = 1;
     if (!display || !initialize(display, &major, &minor)) goto done;
     printf("EGL %d.%d (%s)\n", major, minor, library);
@@ -74,16 +102,25 @@ static int graphics(const char *library) {
     stage = "eglCreateContext/eglMakeCurrent";
     if (!(ctx = context(display, config, NULL, context_attrs)) || !current(display, surface, surface, ctx)) goto done;
     stage = "GLES function lookup";
-    const unsigned char *(*str)(unsigned) = (void *)proc("glGetString");
-    void (*clear_color)(float, float, float, float) = (void *)proc("glClearColor");
-    void (*clear)(unsigned) = (void *)proc("glClear");
-    if (!str || !clear_color || !clear) goto done;
-    printf("GL_VERSION=%s GL_RENDERER=%s\n", str(GL_VERSION), str(GL_RENDERER));
+    gles = open_gles();
+    const unsigned char *(*str)(unsigned) = gl_symbol(gles, proc, "glGetString");
+    void (*clear_color)(float, float, float, float) = gl_symbol(gles, proc, "glClearColor");
+    void (*clear)(unsigned) = gl_symbol(gles, proc, "glClear");
+    unsigned (*gl_error)(void) = gl_symbol(gles, proc, "glGetError");
+    if (!str || !clear_color || !clear || !gl_error) goto done;
+    const unsigned char *version = str(GL_VERSION), *renderer = str(GL_RENDERER);
+    if (!version || !renderer) goto done;
+    printf("GL_VERSION=%s GL_RENDERER=%s\n", version, renderer);
     stage = "eglSwapBuffers";
     puts(stage);
     for (int i = 0; i < 3; i++) {
         clear_color(i == 0, i == 1, i == 2, 1.0f);
         clear(GL_COLOR_BUFFER_BIT);
+        unsigned gl_result = gl_error();
+        if (gl_result) {
+            fprintf(stderr, "GLES: glClear failed with 0x%x\n", gl_result);
+            goto done;
+        }
         if (!swap(display, surface)) goto done;
         sleep(1);
     }
@@ -99,6 +136,7 @@ done:
         if (surface) destroy_surface(display, surface);
         terminate(display);
     }
+    if (gles) dlclose(gles);
     dlclose(egl);
     return rc;
 }
