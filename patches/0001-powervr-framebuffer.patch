@@ -1,3 +1,257 @@
+diff --git a/crates/horizon-client/src/game/interface/pad/hardware.rs b/crates/horizon-client/src/game/interface/pad/hardware.rs
+index de892fa9..7c3ea384 100644
+--- a/crates/horizon-client/src/game/interface/pad/hardware.rs
++++ b/crates/horizon-client/src/game/interface/pad/hardware.rs
+@@ -18,10 +18,16 @@ mod hid_layout;
+ mod sdl_row;
+ mod trigger_effects;
+ mod triggers;
++#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++mod trimui;
+ 
+ /// The controllers gilrs sees and the pads' own outputs.
+ #[derive(Default)]
+ pub(super) struct Devices {
++    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++    trimui: Option<trimui::TrimuiPad>,
++    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++    trimui_scan_at: Option<Instant>,
+     gilrs: Option<gilrs::Gilrs>,
+     started: bool,
+     /// The pads seen so far, so one already there when gilrs opens isn't news.
+@@ -426,6 +432,11 @@ impl Pads {
+     /// While several play, the router plays their rumble (`PadRouter::play_rumbles`), and nobody
+     /// gets adaptive triggers or the lightbar: it has no output path for those yet.
+     pub(in crate::game) fn release_hardware(&mut self) {
++        #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++        {
++            self.devices.trimui = None;
++            self.devices.trimui_scan_at = None;
++        }
+         if self.devices.started {
+             // Its ids mean nothing to the next reader; the router's outlive this.
+             if let Some(id) = self.devices.gilrs.take().and(self.played.pad()) {
+@@ -453,6 +464,30 @@ impl Pads {
+ 
+     /// Drain gilrs' events and read the active pad (opening gilrs the first time).
+     pub(super) fn read(&mut self) -> PadState {
++        #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++        {
++            let now = Instant::now();
++            if self.devices.trimui.is_none()
++                && self.devices.trimui_scan_at.is_none_or(|next| now >= next)
++                && std::env::var_os("WINIT_KMS").is_some_and(|mode| mode == "pvr")
++            {
++                self.devices.trimui_scan_at = Some(now + Duration::from_secs(2));
++                self.devices.trimui = trimui::TrimuiPad::open();
++            }
++            if let Some(pad) = &mut self.devices.trimui {
++                self.peaks = [[0.0; 2]; 2];
++                self.seen = gamepad::Seen::default();
++                match pad.read(&mut self.seen, &mut self.peaks) {
++                    Ok(state) => return state,
++                    Err(error) => {
++                        log::warn!("TrimUI controller disconnected: {error}");
++                        self.devices.trimui = None;
++                        self.seen = gamepad::Seen::broken();
++                        return PadState::default();
++                    }
++                }
++            }
++        }
+         self.start();
+         let Some(gilrs) = self.devices.gilrs.as_mut() else {
+             return PadState::default();
+diff --git a/crates/horizon-client/src/game/interface/pad/hardware/trimui.rs b/crates/horizon-client/src/game/interface/pad/hardware/trimui.rs
+new file mode 100644
+index 00000000..62d8f01d
+--- /dev/null
++++ b/crates/horizon-client/src/game/interface/pad/hardware/trimui.rs
+@@ -0,0 +1,112 @@
++//! Stock TrimUI inputd's Xbox-compatible evdev controller on AArch64.
++use super::{gamepad, keep_peaks, Button, PadState};
++use std::{
++    fs::{self, File, OpenOptions},
++    io::{self, Read},
++    os::unix::fs::OpenOptionsExt,
++    path::Path,
++};
++
++const NONBLOCK: i32 = 0x800;
++const EVENT_BYTES: usize = 24;
++const EV_KEY: u16 = 1;
++const EV_ABS: u16 = 3;
++
++pub(super) struct TrimuiPad {
++    file: File,
++    state: PadState,
++}
++
++impl TrimuiPad {
++    pub(super) fn open() -> Option<Self> {
++        for entry in fs::read_dir("/sys/class/input").ok()?.flatten() {
++            let name = entry.file_name();
++            if !name.to_string_lossy().starts_with("event")
++                || !fs::read_to_string(entry.path().join("device/name"))
++                    .is_ok_and(|name| name.trim() == "TRIMUI Player1")
++            {
++                continue;
++            }
++            let path = Path::new("/dev/input").join(name);
++            match OpenOptions::new().read(true).custom_flags(NONBLOCK).open(&path) {
++                Ok(file) => {
++                    log::info!("TrimUI controller: reading {}", path.display());
++                    return Some(Self { file, state: PadState::default() });
++                }
++                Err(error) => log::warn!("TrimUI controller: {}: {error}", path.display()),
++            }
++        }
++        None
++    }
++
++    pub(super) fn read(
++        &mut self,
++        seen: &mut gamepad::Seen,
++        peaks: &mut [[f32; 2]; 2],
++    ) -> io::Result<PadState> {
++        let mut buffer = [0u8; EVENT_BYTES * 32];
++        loop {
++            match self.file.read(&mut buffer) {
++                Ok(0) => return Err(io::Error::from(io::ErrorKind::UnexpectedEof)),
++                Ok(bytes) => {
++                    for event in buffer[..bytes].chunks_exact(EVENT_BYTES) {
++                        let kind = u16::from_ne_bytes([event[16], event[17]]);
++                        let code = u16::from_ne_bytes([event[18], event[19]]);
++                        let value = i32::from_ne_bytes(event[20..24].try_into().unwrap());
++                        apply_event(&mut self.state, kind, code, value);
++                        seen.see(&self.state);
++                        keep_peaks(peaks, [self.state.left, self.state.right]);
++                    }
++                }
++                Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(self.state),
++                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
++                Err(error) => return Err(error),
++            }
++        }
++    }
++}
++
++fn apply_event(state: &mut PadState, kind: u16, code: u16, value: i32) {
++    use Button::*;
++    match (kind, code) {
++        (EV_ABS, 0) => state.left[0] = stick(value),
++        (EV_ABS, 1) => state.left[1] = -stick(value),
++        (EV_ABS, 2) => state.triggers[0] = trigger(value),
++        (EV_ABS, 3) => state.right[0] = stick(value),
++        (EV_ABS, 4) => state.right[1] = -stick(value),
++        (EV_ABS, 5) => state.triggers[1] = trigger(value),
++        (EV_ABS, 16) => {
++            state.set(DPadLeft, value < 0);
++            state.set(DPadRight, value > 0);
++        }
++        (EV_ABS, 17) => {
++            state.set(DPadUp, value < 0);
++            state.set(DPadDown, value > 0);
++        }
++        (EV_KEY, _) => {
++            let button = match code {
++                304 => South,
++                305 => East,
++                307 => West,
++                308 => North,
++                310 => LeftBumper,
++                311 => RightBumper,
++                314 => Select,
++                315 => Start,
++                317 => LeftStick,
++                318 => RightStick,
++                _ => return,
++            };
++            state.set(button, value != 0);
++        }
++        _ => {}
++    }
++}
++
++fn stick(value: i32) -> f32 {
++    (value as f32 / 32767.0).clamp(-1.0, 1.0)
++}
++
++fn trigger(value: i32) -> f32 {
++    (value as f32 / 255.0).clamp(0.0, 1.0)
++}
+diff --git a/crates/horizon-client/src/game/interface/startup_menu.rs b/crates/horizon-client/src/game/interface/startup_menu.rs
+index 21791bad..1085e138 100644
+--- a/crates/horizon-client/src/game/interface/startup_menu.rs
++++ b/crates/horizon-client/src/game/interface/startup_menu.rs
+@@ -1161,6 +1161,45 @@ impl Loading {
+         self.menu.key_synthetic = was;
+     }
+ 
++    pub(in crate::game) fn trimui_menu_button(
++        &mut self,
++        event_loop: &dyn EventLoopCtl,
++        button: u32,
++    ) {
++        let key = match button {
++            304 | 315 => KeyCode::Enter,
++            305 => KeyCode::Escape,
++            544 => KeyCode::ArrowUp,
++            545 => KeyCode::ArrowDown,
++            546 => KeyCode::ArrowLeft,
++            547 => KeyCode::ArrowRight,
++            _ => return,
++        };
++        if self.gui.is_none() {
++            return;
++        }
++        if self.menu.pending.is_some() {
++            if key == KeyCode::Escape {
++                self.menu.pending = None;
++            }
++            return;
++        }
++        if self.menu_key_focus(event_loop, key) {
++            return;
++        }
++        if self.menu.options_open {
++            let gui = self.gui.as_ref().unwrap();
++            let events = self.menu.options.key(&mut self.settings, &gui.atlas, key, None);
++            self.menu_option_events(events);
++        } else {
++            let batch = HudBatch::new(self.menu_size(), self.settings.gui_scale_inputs());
++            let action = self.menu.title_key_code(
++                PhysicalKey::Code(key), None, None, (batch.width, batch.height),
++            );
++            self.menu_action(event_loop, action);
++        }
++    }
++
+     pub(super) fn menu_event(
+         &mut self,
+         event_loop: &dyn EventLoopCtl,
+diff --git a/crates/horizon-client/src/game/runtime/loading_screen.rs b/crates/horizon-client/src/game/runtime/loading_screen.rs
+index 0f3f9ce3..c465f6ad 100644
+--- a/crates/horizon-client/src/game/runtime/loading_screen.rs
++++ b/crates/horizon-client/src/game/runtime/loading_screen.rs
+@@ -520,8 +520,15 @@ impl ApplicationHandler for App {
+         }
+     }
+     fn device_event(&mut self, event_loop: &ActiveEventLoop, id: DeviceId, event: DeviceEvent) {
+-        if let App::Ready(game) = self {
+-            game.device_event(event_loop, id, event);
++        match self {
++            App::Ready(game) => game.device_event(event_loop, id, event),
++            App::Loading(loading) => {
++                if let DeviceEvent::Button { button, state: ElementState::Pressed } = event
++                    && std::env::var_os("WINIT_KMS").is_some_and(|mode| mode == "pvr")
++                {
++                    loading.trimui_menu_button(event_loop, button);
++                }
++            }
+         }
+     }
+     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
 diff --git a/third_party/wgpu-hal/src/gles/egl.rs b/third_party/wgpu-hal/src/gles/egl.rs
 index ddf71c79..b4184ff2 100644
 --- a/third_party/wgpu-hal/src/gles/egl.rs
@@ -196,7 +450,7 @@ index ddf71c79..b4184ff2 100644
                              .into_iter()
                              .map(|v| v as usize)
 diff --git a/third_party/winit/src/platform_impl/linux/kms/mod.rs b/third_party/winit/src/platform_impl/linux/kms/mod.rs
-index 1b8975c1..c40bc7b5 100644
+index 1b8975c1..e57ecda0 100644
 --- a/third_party/winit/src/platform_impl/linux/kms/mod.rs
 +++ b/third_party/winit/src/platform_impl/linux/kms/mod.rs
 @@ -175,7 +175,7 @@ fn parse_size(text: &str) -> Option<(u32, u32)> {
@@ -271,6 +525,73 @@ index 1b8975c1..c40bc7b5 100644
              monitor.name,
              monitor.width,
              monitor.height
+@@ -633,7 +644,7 @@ impl<T: 'static> EventLoop<T> {
+             window: Mutex::new(None),
+         });
+         let (sender, receiver) = mpsc::channel();
+-        let input = Input::new(shared.monitor.size());
++        let input = Input::new(shared.monitor.size(), pvr);
+         Ok(EventLoop {
+             window_target: RootActiveEventLoop {
+                 p: super::ActiveEventLoop::Kms(ActiveEventLoop {
+@@ -916,10 +927,11 @@ struct Input {
+     screen: PhysicalSize<u32>,
+     cursor: (f64, f64),
+     modifiers: ModifiersState,
++    trimui_shortcuts: bool,
+ }
+ 
+ impl Input {
+-    fn new(screen: PhysicalSize<u32>) -> Self {
++    fn new(screen: PhysicalSize<u32>, trimui_shortcuts: bool) -> Self {
+         let mut input = Input {
+             devices: Vec::new(),
+             next_id: 1,
+@@ -928,6 +940,7 @@ impl Input {
+             screen,
+             cursor: (screen.width as f64 / 2.0, screen.height as f64 / 2.0),
+             modifiers: ModifiersState::empty(),
++            trimui_shortcuts,
+         };
+         input.rescan();
+         input
+@@ -1056,7 +1069,36 @@ impl Input {
+                 }
+                 true
+             }
++            0x03 if self.trimui_shortcuts => {
++                let button = match (e.code, e.value) {
++                    (16, -1) => 546,
++                    (16, 1) => 547,
++                    (17, -1) => 544,
++                    (17, 1) => 545,
++                    _ => return false,
++                };
++                self.queue.push_back(Input_::Device(id, DeviceEvent::Button {
++                    button, state: ElementState::Pressed,
++                }));
++                true
++            }
+             EV_KEY => {
++                if self.trimui_shortcuts && matches!(e.code, 304 | 305 | 315) && e.value == 1 {
++                    self.queue.push_back(Input_::Device(id, DeviceEvent::Button {
++                        button: u32::from(e.code), state: ElementState::Pressed,
++                    }));
++                    return true;
++                }
++                // TrimUI's MENU is BTN_MODE on the stock Xbox-compatible pad.
++                // Some firmware exposes it as the keyboard KEY_MENU instead.
++                const KEY_MENU: u16 = 139;
++                const BTN_MODE: u16 = 316;
++                if self.trimui_shortcuts && matches!(e.code, BTN_MODE | KEY_MENU) {
++                    if e.value == 1 {
++                        self.queue.push_back(Input_::Window(WindowEvent::CloseRequested));
++                    }
++                    return true;
++                }
+                 let state = if e.value == 0 {
+                     ElementState::Released
+                 } else {
 diff --git a/third_party/winit/src/platform_impl/linux/mod.rs b/third_party/winit/src/platform_impl/linux/mod.rs
 index 27bb1d89..688c4660 100644
 --- a/third_party/winit/src/platform_impl/linux/mod.rs
