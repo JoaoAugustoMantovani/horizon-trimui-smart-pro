@@ -1,4 +1,4 @@
-# Horizon for TrimUI Smart Pro
+# Minecraft Horizon for TrimUI Smart Pro
 
 An experimental port of Horizon R36H for the TrimUI Smart Pro (TG5040) running CrossMix OS. The game runs locally on Linux AArch64 using the firmware's EGL/OpenGL ES driver. Preparing game resources requires your own copy of Minecraft Java Edition 26.3.
 
