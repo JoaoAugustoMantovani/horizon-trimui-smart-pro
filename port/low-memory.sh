@@ -31,6 +31,7 @@ if [ ! -f game/.low-memory-v1 ]; then
         touch game/.low-memory-v1 || return 1
 fi
 
-export HORIZON_ATLAS_MAX="${HORIZON_ATLAS_MAX:-3072}"
+# The default 26.3 GUI textures and glyph rows need more room than a 3072 atlas.
+export HORIZON_ATLAS_MAX="${HORIZON_ATLAS_MAX:-4096}"
 export HORIZON_TERRAIN_LITE=1 HORIZON_TERRAIN_SPLIT=1
 export HORIZON_ARENA_PAGE_MIB=8 HORIZON_SECTION_STAGING_MIB=1
