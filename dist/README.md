@@ -6,3 +6,5 @@
 - `horizon-trimui-arm64-source.tar.gz` contains the corresponding LGPL game source, patches, and build scripts.
 
 Extract your chosen ZIP to the root of the microSD card. [Installation guide](../README.md)
+
+The optional `horizon-trimui-momawd-test.zip` adds the rebuilt Momawd mod to an existing game installation. [Mod installation and A/B test](../port/MOMAWD-TEST.md)

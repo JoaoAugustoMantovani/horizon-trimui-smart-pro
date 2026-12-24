@@ -25,6 +25,17 @@ On PowerVR, the client and the diagnostics look for core OpenGL ES functions in 
 
 To prepare game resources, `scripts/prepare-resources.sh` builds `horizon-prepare` for the development machine and passes your local installation paths to it. The fork stores intermediate files in `.local` inside the Linux cache. Keep that directory and the prepared resources local.
 
+## Optional optimization mod
+
+Build the experimental Momawd add-on on Linux or WSL with:
+
+~~~bash
+bash scripts/prepare-optimization-mod.sh
+bash scripts/package-optimization-mod.sh
+~~~
+
+The preparation script checks the upstream package's SHA-256, builds the shared WebAssembly standard library, and rebuilds the mod's source using the pinned Horizon R36H API. The packaging script writes a separate ZIP and SHA-256 to `dist/`. It requires `curl`, `zip`, and `unzip`. [Installation and A/B test](port/MOMAWD-TEST.md)
+
 ## Pinned references
 
 | Project | Version examined | License and dependencies |
