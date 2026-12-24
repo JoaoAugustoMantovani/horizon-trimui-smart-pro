@@ -1,0 +1,9 @@
+/.refs/
+/.tooling/
+/build/
+/dist/*.zip
+/dist/*.tar.gz
+/dist/*.sha256
+/logs/*.log
+*.jar
+*.apk

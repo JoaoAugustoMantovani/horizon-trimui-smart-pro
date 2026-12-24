@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${0##*/} == zig-aarch64-cxx ]]; then
+    compiler=c++
+else
+    compiler=cc
+fi
+arguments=()
+for arg in "$@"; do
+    # cc-rs passes the Rust triple to Clang-like compilers. Zig uses its own triple.
+    [[ $arg == --target=aarch64-unknown-linux-gnu ]] || arguments+=("$arg")
+done
+exec "$HORIZON_ZIG" "$compiler" -target aarch64-linux-gnu.2.33 "${arguments[@]}"

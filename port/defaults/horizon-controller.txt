@@ -1,0 +1,9 @@
+bindLayout:2
+enabled:true
+vibration:false
+adaptiveTriggers:false
+impulseTriggers:false
+blockVibration:false
+legacyCrafting:false
+moveDeadzone:0.15
+lookDeadzone:0.15

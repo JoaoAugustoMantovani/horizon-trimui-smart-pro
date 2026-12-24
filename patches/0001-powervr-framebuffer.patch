@@ -1,0 +1,172 @@
+--- a/third_party/winit/src/platform_impl/linux/mod.rs
++++ b/third_party/winit/src/platform_impl/linux/mod.rs
+@@ -780,7 +780,7 @@
+             (Some(backend), ..) => backend,
+             // WINIT_KMS=1: a DRM device's screen even with a window system around.
+             #[cfg(kms_platform)]
+-            (None, ..) if env::var("WINIT_KMS").is_ok_and(|v| v == "1") => Backend::Kms,
++            (None, ..) if env::var("WINIT_KMS").is_ok_and(|v| v == "1" || v == "pvr") => Backend::Kms,
+             // Wayland is present.
+             #[cfg(wayland_platform)]
+             (None, true, _) => Backend::Wayland,
+--- a/third_party/winit/src/platform_impl/linux/kms/mod.rs
++++ b/third_party/winit/src/platform_impl/linux/kms/mod.rs
+@@ -175,7 +175,7 @@
+ 
+ /// What the event loop, its windows and proxies share.
+ pub(crate) struct Shared {
+-    drm: OwnedFd,
++    drm: Option<OwnedFd>,
+     monitor: MonitorHandle,
+     /// Writing a byte here wakes the loop's `poll`.
+     wake_write: OwnedFd,
+@@ -193,7 +193,8 @@
+     }
+ 
+     pub(crate) fn drm_fd(&self) -> RawFd {
+-        self.drm.as_raw_fd()
++        // The paired GLES backend recognizes -1 as the dlopened PowerVR framebuffer.
++        self.drm.as_ref().map_or(-1, AsRawFd::as_raw_fd)
+     }
+ }
+ 
+@@ -590,20 +591,30 @@
+ 
+ impl<T: 'static> EventLoop<T> {
+     pub fn new() -> Result<Self, EventLoopError> {
++        let pvr = std::env::var("WINIT_KMS").is_ok_and(|value| value == "pvr");
+         let path = device_path();
+-        let c_path = CString::new(path.clone()).map_err(|_| os_error("bad WINIT_KMS_DEVICE"))?;
+-        let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDWR | libc::O_CLOEXEC) };
+-        if fd < 0 {
+-            return Err(os_error("could not open the DRM device (WINIT_KMS_DEVICE)"));
+-        }
+-        let drm = unsafe { OwnedFd::from_raw_fd(fd) };
+-
+-        let mut monitor = screen_from_sysfs(&path).unwrap_or(MonitorHandle {
+-            name: String::from("KMS"),
+-            width: 640,
+-            height: 480,
+-            refresh_mhz: 60_000,
+-        });
++        let (drm, mut monitor) = if pvr {
++            (None, MonitorHandle {
++                name: String::from("PowerVR framebuffer"),
++                width: 1280,
++                height: 720,
++                refresh_mhz: 60_000,
++            })
++        } else {
++            let c_path = CString::new(path.clone()).map_err(|_| os_error("bad WINIT_KMS_DEVICE"))?;
++            let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDWR | libc::O_CLOEXEC) };
++            if fd < 0 {
++                return Err(os_error("could not open the DRM device (WINIT_KMS_DEVICE)"));
++            }
++            let drm = unsafe { OwnedFd::from_raw_fd(fd) };
++            let monitor = screen_from_sysfs(&path).unwrap_or(MonitorHandle {
++                name: String::from("KMS"),
++                width: 640,
++                height: 480,
++                refresh_mhz: 60_000,
++            });
++            (Some(drm), monitor)
++        };
+         if let Some((w, h)) = std::env::var("WINIT_KMS_SIZE")
+             .ok()
+             .as_deref()
+@@ -613,7 +624,7 @@
+             monitor.height = h;
+         }
+         tracing::info!(
+-            "winit KMS: {path}, screen {} {}x{}",
++            "winit fullscreen: screen {} {}x{}",
+             monitor.name,
+             monitor.width,
+             monitor.height
+--- a/third_party/wgpu-hal/src/gles/egl.rs
++++ b/third_party/wgpu-hal/src/gles/egl.rs
+@@ -729,6 +729,8 @@
+     AngleX11,
+     /// A KMS screen through GBM (`gbm_kms`), no window system.
+     Gbm,
++    /// PowerVR NULL WSEGL on TrimUI. The vendor EGL driver owns presentation.
++    PowerVr,
+     Unknown,
+ }
+ 
+@@ -800,7 +802,15 @@
+                 )
+             }
+         } else {
+-            unsafe { khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required() }
++            let firmware_egl = std::env::var_os("HORIZON_PVR_EGL");
++            match firmware_egl {
++                Some(path) if cfg!(target_os = "linux")
++                    && matches!(desc.display.map(|d| d.as_raw()), Some(Rdh::Drm(h)) if h.fd == -1) =>
++                {
++                    unsafe { khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required_from_filename(path) }
++                }
++                _ => unsafe { khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required() },
++            }
+         };
+         let egl = egl_result
+             .map(Arc::new)
+@@ -826,6 +836,13 @@
+         #[cfg(target_os = "linux")]
+         let mut kms: Option<Arc<super::gbm_kms::KmsDisplay>> = None;
+         let (display, wsi_kind) = match (desc.display.map(|d| d.as_raw()), egl1_5) {
++            #[cfg(target_os = "linux")]
++            (Some(Rdh::Drm(handle)), _) if handle.fd == -1 => {
++                let display = unsafe { egl.get_display(khronos_egl::DEFAULT_DISPLAY) }
++                    .ok_or_else(|| crate::InstanceError::new("PowerVR eglGetDisplay failed".into()))?;
++                log::info!("PowerVR framebuffer EGL (NULL WSEGL)");
++                (display, WindowKind::PowerVr)
++            }
+             #[cfg(target_os = "linux")]
+             (Some(handle @ (Rdh::Drm(_) | Rdh::Gbm(_))), egl1_5) => {
+                 let opened = match handle {
+@@ -1030,7 +1047,7 @@
+             egl,
+             display,
+             desc.backend_options.gl.gles_minor_version,
+-            wsi_kind == WindowKind::Gbm,
++            matches!(wsi_kind, WindowKind::Gbm | WindowKind::PowerVr),
+         )?;
+ 
+         Ok(Instance {
+@@ -1092,7 +1109,7 @@
+             }
+             (Rwh::Wayland(_), _) => {}
+             #[cfg(target_os = "linux")]
+-            (Rwh::Drm(_), _) if self.wsi.kind == WindowKind::Gbm => {}
++            (Rwh::Drm(_), _) if matches!(self.wsi.kind, WindowKind::Gbm | WindowKind::PowerVr) => {}
+             #[cfg(Emscripten)]
+             (Rwh::Web(_), _) => {}
+             other => {
+@@ -1545,6 +1562,8 @@
+                         wl_window = Some(window.cast());
+                         window.cast()
+                     }
++                    #[cfg(target_os = "linux")]
++                    (WindowKind::PowerVr, Rwh::Drm(_)) => ptr::null_mut(),
+                     #[cfg(target_os = "linux")]
+                     (WindowKind::Gbm, Rwh::Drm(_)) => {
+                         let kms = self.wsi.kms.as_ref().ok_or(crate::SurfaceError::Other(
+@@ -1615,7 +1634,7 @@
+                     )) || cfg!(windows)
+                         || self.wsi.kind == WindowKind::AngleX11
+                         // GBM hands out the buffer of each swap: it needs double buffering.
+-                        || self.wsi.kind == WindowKind::Gbm
++                        || matches!(self.wsi.kind, WindowKind::Gbm | WindowKind::PowerVr)
+                     {
+                         khronos_egl::BACK_BUFFER
+                     } else {
+@@ -1645,7 +1664,7 @@
+ 
+                 // Careful, we can still be in 1.4 version even if `upcast` succeeds
+                 let raw_result = match egl1_5 {
+-                    Some(egl) if self.wsi.kind != WindowKind::Unknown => {
++                    Some(egl) if !matches!(self.wsi.kind, WindowKind::Unknown | WindowKind::PowerVr) => {
+                         let attributes_usize = attributes
+                             .into_iter()
+                             .map(|v| v as usize)
