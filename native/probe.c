@@ -12,7 +12,25 @@ typedef void *EGLHandle;
 typedef unsigned EGLBoolean;
 typedef void (*GLProc)(void);
 
+enum {
+    EGL_RED_SIZE = 0x3024,
+    EGL_GREEN_SIZE = 0x3023,
+    EGL_BLUE_SIZE = 0x3022,
+    EGL_SURFACE_TYPE = 0x3033,
+    EGL_WINDOW_BIT = 0x0004,
+    EGL_RENDERABLE_TYPE = 0x3040,
+    EGL_OPENGL_ES2_BIT = 0x0004,
+    EGL_OPENGL_ES_API = 0x30a0,
+    EGL_CONTEXT_CLIENT_VERSION = 0x3098,
+    EGL_NONE = 0x3038,
+    GL_VERSION = 0x1f02,
+    GL_RENDERER = 0x1f01,
+    GL_COLOR_BUFFER_BIT = 0x4000
+};
+
 static int graphics(const char *library) {
+    alarm(15);
+    printf("EGL: carregando %s\n", library);
     void *egl = dlopen(library, RTLD_NOW | RTLD_LOCAL);
     if (!egl) {
         fprintf(stderr, "%s: %s\n", library, dlerror());
@@ -38,16 +56,20 @@ static int graphics(const char *library) {
         return 1;
     }
     const char *stage = "eglInitialize";
-    const int config_attrs[] = {0x3033, 4, 0x3040, 0x40, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3038};
-    const int surface_attrs[] = {0x3038};
-    const int context_attrs[] = {0x3098, 3, 0x3038};
+    const int config_attrs[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_NONE
+    };
+    const int surface_attrs[] = {EGL_NONE};
+    const int context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     EGLHandle display = display_for(NULL), config = NULL, surface = NULL, ctx = NULL;
     int major, minor, count = 0, rc = 1;
     if (!display || !initialize(display, &major, &minor)) goto done;
     printf("EGL %d.%d (%s)\n", major, minor, library);
     stage = "eglBindAPI/eglChooseConfig";
-    if (!bind(0x30a0) || !choose(display, config_attrs, &config, 1, &count) || !count) goto done;
+    if (!bind(EGL_OPENGL_ES_API) || !choose(display, config_attrs, &config, 1, &count) || !count) goto done;
     stage = "eglCreateWindowSurface(NULL)";
+    puts(stage);
     if (!(surface = window(display, config, NULL, surface_attrs))) goto done;
     stage = "eglCreateContext/eglMakeCurrent";
     if (!(ctx = context(display, config, NULL, context_attrs)) || !current(display, surface, surface, ctx)) goto done;
@@ -56,11 +78,12 @@ static int graphics(const char *library) {
     void (*clear_color)(float, float, float, float) = (void *)proc("glClearColor");
     void (*clear)(unsigned) = (void *)proc("glClear");
     if (!str || !clear_color || !clear) goto done;
-    printf("GL_VERSION=%s GL_RENDERER=%s\n", str(0x1f02), str(0x1f01));
+    printf("GL_VERSION=%s GL_RENDERER=%s\n", str(GL_VERSION), str(GL_RENDERER));
     stage = "eglSwapBuffers";
+    puts(stage);
     for (int i = 0; i < 3; i++) {
         clear_color(i == 0, i == 1, i == 2, 1.0f);
-        clear(0x4000);
+        clear(GL_COLOR_BUFFER_BIT);
         if (!swap(display, surface)) goto done;
         sleep(1);
     }

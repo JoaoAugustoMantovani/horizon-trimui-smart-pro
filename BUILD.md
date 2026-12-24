@@ -19,7 +19,7 @@ bash scripts/package.sh probe
 
 No Windows, execute os comandos Bash a partir da raiz deste projeto no WSL. Use `HORIZON_BUILD_DIR` para trocar o cache e `CARGO_BUILD_JOBS` para limitar os trabalhos paralelos. Escolha um sistema de arquivos Linux para o cache do Cargo. O build cria `build/horizon-official` e grava o resultado em `logs/build.log`. A verificação consulta os símbolos versionados de cada ELF e, se houver QEMU com sysroot local, testa a inicialização do binário com `--help`.
 
-As bibliotecas ALSA 1.2.4 e udev 247.3 vêm de pacotes Debian Bullseye ARM64 com versões fixadas. O firmware fornece glibc, driver PowerVR e suas bibliotecas. O ZIP usa o driver do aparelho via caminho absoluto porque o CrossMix também contém uma biblioteca EGL de GL4ES. O pacote do jogo leva a fonte correspondente do fork em um tarball adjacente. Use os patches, scripts e arquivos em `port/` deste workspace para reproduzir as adaptações.
+As bibliotecas ALSA 1.2.4 e udev 247.3 vêm de pacotes Debian Bullseye ARM64 com versões fixadas. O firmware fornece glibc, driver PowerVR e suas bibliotecas. O ZIP usa o driver do aparelho via caminho absoluto porque o CrossMix também contém uma biblioteca EGL de GL4ES. O tarball adjacente contém a fonte correspondente do fork, os patches, os scripts de compilação e os arquivos do port.
 
 Para os recursos, `scripts/prepare-resources.sh` compila `horizon-prepare` para a máquina de desenvolvimento e passa os caminhos locais do usuário ao conversor. O fork mantém os seus intermediários em `.local` no cache Linux. Preserve esse diretório local e exclua os recursos de qualquer pacote de distribuição.
 

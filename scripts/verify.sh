@@ -18,7 +18,18 @@ if [[ -x build/horizon-official ]] && command -v qemu-aarch64 >/dev/null &&
     trap 'rm -r -- "$scratch"' EXIT
     export HORIZON_HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config"
     export HORIZON_NO_AUDIO=1 HORIZON_NO_HEARTBEAT=1
-    qemu-aarch64 -L /usr/aarch64-linux-gnu \
-      -E "LD_LIBRARY_PATH=$WORK/sysroot/usr/lib/aarch64-linux-gnu" \
-      ./build/horizon-official --help
+    ulimit -Ss 147456
+    runner=(qemu-aarch64 -s 150994944 -L /usr/aarch64-linux-gnu
+        -E "LD_LIBRARY_PATH=$WORK/sysroot/usr/lib/aarch64-linux-gnu"
+        "$ROOT/build/horizon-official")
+    mkdir -p "$scratch/game" "$scratch/resources"
+    cd "$scratch"
+    "${runner[@]}" --help > "$ROOT/logs/qemu-help.log" 2>&1
+    grep -m1 -- '--resources PATH' "$ROOT/logs/qemu-help.log"
+    if "${runner[@]}" --offscreen --game-dir "$scratch/game" --resources "$scratch/resources" \
+            > "$ROOT/logs/qemu-empty-resources.log" 2>&1; then
+        echo 'Horizon deveria informar que faltam recursos' >&2
+        exit 1
+    fi
+    grep -F 'no horizon-resources.json' "$ROOT/logs/qemu-empty-resources.log"
 fi

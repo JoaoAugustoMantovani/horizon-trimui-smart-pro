@@ -36,20 +36,28 @@ if [[ $kind == game ]]; then
     for package in libasound2 libudev1; do
         cp -L "$sysroot/usr/share/doc/$package/copyright" "$payload/licenses/$package.txt"
     done
-    git -C "$src" archive --format=tar.gz --prefix=horizon-r36h/ "$HORIZON_REV" \
-        > "$ROOT/dist/$name-source.tar.gz"
+    mkdir -p "$stage/source/horizon-trimui"
+    git -C "$src" archive --format=tar --prefix=horizon-r36h/ "$HORIZON_REV" |
+        tar -xf - -C "$stage/source"
+    cp -r "$ROOT"/{native,patches,port,scripts} "$stage/source/horizon-trimui/"
+    cp "$ROOT"/{README,BUILD,PROGRESS,TODO}.md "$stage/source/horizon-trimui/"
+    tar -C "$stage/source" -czf "$stage/$name-source.tar.gz" horizon-r36h horizon-trimui
     cp "$ROOT"/patches/*.patch "$payload/licenses/"
-    cp "$ROOT/BUILD.md" "$payload/licenses/"
     printf '%s\n' \
         "Horizon R36H $HORIZON_REV" \
         'Código correspondente: horizon-trimui-arm64-source.tar.gz + patches deste port.' \
-        'Código ALSA: https://deb.debian.org/debian/pool/main/a/alsa-lib/' \
-        'Código libudev: https://deb.debian.org/debian/pool/main/s/systemd/' > "$payload/licenses/SOURCES.txt"
+        'Código ALSA: https://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.4-1.1.dsc' \
+        'Código libudev: https://deb.debian.org/debian/pool/main/s/systemd/systemd_247.3-7+deb11u5.dsc' > "$payload/licenses/SOURCES.txt"
 fi
 cp "$ROOT/port/defaults/"*.txt "$payload/defaults/"
 cp "$ROOT/README.md" "$stage/LEIA-ME.md"
+cp "$ROOT"/{BUILD,PROGRESS}.md "$stage/"
 printf 'Cole nesta pasta os recursos preparados da sua cópia de Minecraft 26.3.\n' > "$payload/resources/LEIA-ME.txt"
-(cd "$stage" && zip -X -q -r "$stage/$name.zip" Roms Data LEIA-ME.md)
+(cd "$stage" && zip -X -q -r "$stage/$name.zip" Roms Data LEIA-ME.md BUILD.md PROGRESS.md)
 unzip -tq "$stage/$name.zip"
 mv -f "$stage/$name.zip" "$ROOT/dist/"
 (cd "$ROOT/dist" && sha256sum "$name.zip" > "$name.zip.sha256")
+if [[ $kind == game ]]; then
+    mv -f "$stage/$name-source.tar.gz" "$ROOT/dist/"
+    (cd "$ROOT/dist" && sha256sum "$name-source.tar.gz" > "$name-source.tar.gz.sha256")
+fi

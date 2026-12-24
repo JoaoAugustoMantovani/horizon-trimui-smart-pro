@@ -23,11 +23,14 @@ if [ "$(uname -m)" != aarch64 ]; then
 fi
 
 # CrossMix puts its GL4ES wrapper in System/lib. Use the firmware's EGL and GLES first.
-export LD_LIBRARY_PATH="/usr/lib:/lib:$base/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export HORIZON_PVR_EGL="${HORIZON_PVR_EGL:-/usr/lib/libEGL.so.1}"
-if [ ! -r "$HORIZON_PVR_EGL" ] && [ -r /usr/lib/libEGL.so ]; then
-    export HORIZON_PVR_EGL=/usr/lib/libEGL.so
+export LD_LIBRARY_PATH="$base/lib:/usr/lib:/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ -z "${HORIZON_PVR_EGL:-}" ]; then
+    HORIZON_PVR_EGL=/usr/lib/libEGL.so.1
+    if [ ! -r "$HORIZON_PVR_EGL" ] && [ -r /usr/lib/libEGL.so ]; then
+        HORIZON_PVR_EGL=/usr/lib/libEGL.so
+    fi
 fi
+export HORIZON_PVR_EGL
 printf 'EGL=%s\n' "$HORIZON_PVR_EGL"
 
 if [ "$mode" = probe ]; then
@@ -53,6 +56,7 @@ for file in options.txt horizon-graphics.txt horizon-controller.txt; do
 done
 export HORIZON_HOME="$base/home"
 export HORIZON_GRAPHICS_API=opengl WINIT_KMS=pvr WINIT_KMS_SIZE=${WINIT_KMS_SIZE:-1280x720}
+export WGPU_BACKEND=gles
 export HORIZON_WORKER_THREADS=2 HORIZON_ATLAS_MAX=4096 HORIZON_PANORAMA_MAX=512
 export HORIZON_QUICK_START=1 HORIZON_SUBMIT_THREAD=0 HORIZON_HUD_ANIMATE=off
 export HORIZON_NO_HEARTBEAT=1 HORIZON_TELEMETRY_URL=off
@@ -60,13 +64,18 @@ export GILRS_DISABLE_UDEV=1
 export HORIZON_CONTROLLER_LOG=1 HORIZON_FRAME_LOG=10 RUST_BACKTRACE=1
 export HORIZON_STARTUP_TRACE="$base/logs/startup.json"
 export HORIZON_NO_AUDIO=1
-if ! find resources -type f ! -name LEIA-ME.txt -print -quit | grep -q .; then
-    echo 'resources/ está vazio. Espera-se apenas a tela de recursos ausentes.'
-fi
+# The upstream guest runtime needs 136 MiB of virtual stack address space.
+ulimit -S -s 147456 || echo 'Horizon verificará a reserva de pilha do processo.'
 
 chmod u+x ./horizon-official
 ./horizon-official --resources "$base/resources" --game-dir "$base/game" --fullscreen &
 game_pid=$!
+preview_pid=
+if [ ! -f resources/horizon-resources.json ]; then
+    echo 'Prévia sem manifesto de recursos. O launcher solicitará a saída em 45 segundos.'
+    (sleep 45; kill -TERM "$game_pid" 2>/dev/null || true) &
+    preview_pid=$!
+fi
 (
     while kill -0 "$game_pid" 2>/dev/null; do
         awk '/^(VmRSS|VmHWM|VmSwap):/ { printf "%s %s %s; ", $1, $2, $3 } END { print "" }' \
@@ -75,10 +84,13 @@ game_pid=$!
     done
 ) &
 monitor_pid=$!
-trap 'kill "$game_pid" "$monitor_pid" 2>/dev/null || true' HUP INT TERM
+trap 'kill "$game_pid" 2>/dev/null || true' HUP INT TERM
 wait "$game_pid"
 result=$?
 kill "$monitor_pid" 2>/dev/null || true
+if [ -n "$preview_pid" ]; then
+    kill "$preview_pid" 2>/dev/null || true
+fi
 printf 'Horizon saiu com código %s\n' "$result"
 if [ "$result" -eq 137 ]; then
     dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -n 12

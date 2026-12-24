@@ -42,7 +42,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
                 chmod +x "$WORK/rustup-init"
                 "$WORK/rustup-init" -y --no-modify-path --profile minimal --default-toolchain "$RUST_VERSION"
             fi
-            rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET"
+            if ! rustup target list --toolchain "$RUST_VERSION" --installed 2>/dev/null |
+                    grep -qx "$TARGET"; then
+                rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET"
+            fi
             ;;
         zig)
             if [[ ! -x "$WORK/$ZIG_PLATFORM/zig" ]]; then
@@ -53,7 +56,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
             fi
             ;;
         sysroot)
-            mkdir -p "$WORK/debs" "$WORK/sysroot"
+            mkdir -p "$WORK/debs" "$WORK/sysroot/lib"
             for package in \
                 a/alsa-lib/libasound2_1.2.4-1.1_arm64.deb \
                 a/alsa-lib/libasound2-dev_1.2.4-1.1_arm64.deb \
@@ -67,6 +70,9 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
                 dpkg-deb -x "$archive" "$WORK/sysroot"
             done
             ln -sfn libudev.so.1 "$WORK/sysroot/usr/lib/aarch64-linux-gnu/libudev.so"
+            if [[ ! -e "$WORK/sysroot/lib/aarch64-linux-gnu" ]]; then
+                ln -sfn ../usr/lib/aarch64-linux-gnu "$WORK/sysroot/lib/aarch64-linux-gnu"
+            fi
             ;;
         *)
             printf 'Uso: %s {source|rust|zig|sysroot}\n' "$0" >&2

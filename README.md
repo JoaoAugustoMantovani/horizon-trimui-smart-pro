@@ -7,7 +7,7 @@ Port experimental do Horizon R36H para o TrimUI Smart Pro (TG5040) com CrossMix 
 1. Extraia o ZIP de `dist/` na raiz do microSD. Mescle as pastas `Roms/PORTS` e `Data/ports` existentes.
 2. Atualize a lista de jogos no CrossMix e abra **PORTS → Horizon Diagnostico**. A tela deve mostrar vermelho, verde e azul, nessa ordem. Mexa nos dois analógicos e pressione o D-pad, A/B/X/Y, L1/L2/R1/R2, Start e Select durante o teste de entrada.
 3. Consulte `Data/ports/horizon-trimui/logs/probe.log`. O resultado esperado é `EGL=0 controles=0`. Confira também os eventos de cada botão.
-4. Se o ZIP inclui o jogo, abra **Horizon TrimUI**. Use o teste da tela inicial antes de copiar os recursos. Depois siga a preparação abaixo e crie um mundo novo para verificar menu, carregamento, movimento, câmera e salvamento.
+4. Se o ZIP inclui o jogo, abra **Horizon TrimUI**. Com a pasta de recursos vazia, o launcher encerra a prévia após 45 segundos. Depois siga a preparação abaixo e crie um mundo novo para verificar menu, carregamento, movimento, câmera e salvamento.
 
 O ZIP de diagnóstico instala apenas a entrada **Horizon Diagnostico**. O ZIP do jogo instala as duas entradas. Use um firmware TrimUI com glibc 2.33 ou posterior. O launcher usa `/usr/lib/libEGL.so.1` ou `/usr/lib/libEGL.so` e grava os logs na pasta do port.
 
@@ -34,7 +34,7 @@ O jogo herda a entrada evdev e o mapeamento do Horizon R36H via gilrs. No CrossM
 | L2 / R2 | Usar / atacar |
 | Start / Select | Pausa / perspectiva |
 
-Para sair, salve e feche o mundo pelo menu de pausa, depois use a opção de sair do Horizon. Configurações iniciais são copiadas no primeiro lançamento. O perfil usa 3 chunks de visão, 4 de simulação, 640 × 360 internos em painel 1280 × 720, até 30 FPS e áudio desativado. O log registra RSS, pico de RSS, swap, inicialização e erros.
+Para sair, salve e feche o mundo pelo menu de pausa, depois use a opção de sair do Horizon. Configurações iniciais são copiadas no primeiro lançamento. O perfil usa 2 chunks de visão, 3 de simulação, 640 × 360 internos em painel 1280 × 720, até 30 FPS e áudio desativado. O log registra RSS, pico de RSS, swap, inicialização e erros.
 
 ## Compilação e estado
 
