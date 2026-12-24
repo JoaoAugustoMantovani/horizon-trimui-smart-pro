@@ -3,8 +3,8 @@ lodDistance:0
 farDetail:reduced
 caveCulling:true
 leafCulling:solid_aggressive
-chunkUpdates:2
-uploadBudgetKiB:256
+chunkUpdates:1
+uploadBudgetKiB:128
 textureBudgetMiB:4
 pbrBudgetMiB:0
 sky:false

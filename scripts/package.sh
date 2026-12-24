@@ -6,9 +6,12 @@ kind=${1:-game}
 case "$kind" in
     game) name=horizon-trimui-arm64 ;;
     probe) name=horizon-trimui-diagnostics-arm64 ;;
+    profile) name=horizon-trimui-low-memory-update ;;
     *) exit 64 ;;
 esac
-bash "$ROOT/scripts/build-probe.sh"
+if [[ $kind != profile ]]; then
+    bash "$ROOT/scripts/build-probe.sh"
+fi
 if [[ $kind == game ]]; then
     test -s "$ROOT/build/horizon-official"
     bash "$ROOT/scripts/verify.sh"
@@ -18,9 +21,20 @@ stage=$(mktemp -d "$WORK/package.XXXXXXXX")
 trap 'rm -r -- "$stage"' EXIT
 roms="$stage/Roms/PORTS"
 payload="$stage/Data/ports/horizon-trimui"
-mkdir -p "$roms" "$payload/defaults" "$payload/resources"
-install -m 755 "$ROOT/port/Horizon Diagnostics.sh" "$roms/"
-install -m 755 "$ROOT/port/run.sh" "$ROOT/build/horizon-probe" "$payload/"
+mkdir -p "$payload/defaults"
+install -m 755 "$ROOT/port/run.sh" "$payload/"
+install -m 644 "$ROOT/port/low-memory.sh" "$payload/"
+entries=(Data README.md)
+if [[ $kind == profile ]]; then
+    cp "$ROOT/port/LOW-MEMORY.md" "$stage/README.md"
+else
+    mkdir -p "$roms" "$payload/resources"
+    install -m 755 "$ROOT/port/Horizon Diagnostics.sh" "$roms/"
+    install -m 755 "$ROOT/build/horizon-probe" "$payload/"
+    cp "$ROOT"/{README,BUILD,PROGRESS}.md "$stage/"
+    printf 'Copy the prepared resources from your own Minecraft Java Edition 26.3 installation into this folder.\n' > "$payload/resources/README.txt"
+    entries+=(Roms BUILD.md PROGRESS.md)
+fi
 if [[ $kind == game ]]; then
     install -m 755 "$ROOT/port/Horizon TrimUI.sh" "$roms/"
     install -m 755 "$ROOT/build/horizon-official" "$payload/"
@@ -50,9 +64,7 @@ if [[ $kind == game ]]; then
         'libudev source: https://deb.debian.org/debian/pool/main/s/systemd/systemd_247.3-7+deb11u5.dsc' > "$payload/licenses/SOURCES.txt"
 fi
 cp "$ROOT/port/defaults/"*.txt "$payload/defaults/"
-cp "$ROOT"/{README,BUILD,PROGRESS}.md "$stage/"
-printf 'Copy the prepared resources from your own Minecraft Java Edition 26.3 installation into this folder.\n' > "$payload/resources/README.txt"
-(cd "$stage" && zip -X -q -r "$stage/$name.zip" Roms Data README.md BUILD.md PROGRESS.md)
+(cd "$stage" && zip -X -q -r "$stage/$name.zip" "${entries[@]}")
 unzip -tq "$stage/$name.zip"
 mv -f "$stage/$name.zip" "$ROOT/dist/"
 (cd "$ROOT/dist" && sha256sum "$name.zip" > "$name.zip.sha256")

@@ -15,6 +15,6 @@ mipmapLevels:0
 particles:2
 renderClouds:"false"
 renderDistance:2
-simulationDistance:3
+simulationDistance:2
 vignette:false
 menuBackgroundBlurriness:0

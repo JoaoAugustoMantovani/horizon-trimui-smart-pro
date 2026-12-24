@@ -56,10 +56,11 @@ for file in options.txt horizon-graphics.txt horizon-controller.txt; do
         cp "defaults/$file" "game/$file" || exit 1
     fi
 done
+. ./low-memory.sh || exit 1
 export HORIZON_HOME="$base/home"
 export HORIZON_GRAPHICS_API=opengl WINIT_KMS=pvr WINIT_KMS_SIZE=${WINIT_KMS_SIZE:-1280x720}
 export WGPU_BACKEND=gles
-export HORIZON_WORKER_THREADS=2 HORIZON_ATLAS_MAX=4096 HORIZON_PANORAMA_MAX=512
+export HORIZON_WORKER_THREADS=2 HORIZON_PANORAMA_MAX=256
 export HORIZON_QUICK_START=1 HORIZON_SUBMIT_THREAD=0 HORIZON_HUD_ANIMATE=off
 export HORIZON_NO_HEARTBEAT=1 HORIZON_TELEMETRY_URL=off
 export GILRS_DISABLE_UDEV=1
@@ -80,8 +81,8 @@ if [ ! -f resources/horizon-resources.json ]; then
 fi
 (
     while kill -0 "$game_pid" 2>/dev/null; do
-        awk '/^(VmRSS|VmHWM|VmSwap):/ { printf "%s %s %s; ", $1, $2, $3 } END { print "" }' \
-            "/proc/$game_pid/status" 2>/dev/null
+        awk '/^(VmRSS|VmHWM|VmSwap|MemAvailable|SwapFree):/ { printf "%s %s %s; ", $1, $2, $3 }
+            END { print "" }' "/proc/$game_pid/status" /proc/meminfo 2>/dev/null
         sleep 5
     done
 ) &
