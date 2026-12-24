@@ -5,7 +5,7 @@ src="$WORK/horizon-r36h"
 kind=${1:-game}
 case "$kind" in
     game) name=horizon-trimui-arm64 ;;
-    probe) name=horizon-trimui-diagnostico-arm64 ;;
+    probe) name=horizon-trimui-diagnostics-arm64 ;;
     *) exit 64 ;;
 esac
 bash "$ROOT/scripts/build-probe.sh"
@@ -19,7 +19,7 @@ trap 'rm -r -- "$stage"' EXIT
 roms="$stage/Roms/PORTS"
 payload="$stage/Data/ports/horizon-trimui"
 mkdir -p "$roms" "$payload/defaults" "$payload/resources"
-install -m 755 "$ROOT/port/Horizon Diagnostico.sh" "$roms/"
+install -m 755 "$ROOT/port/Horizon Diagnostics.sh" "$roms/"
 install -m 755 "$ROOT/port/run.sh" "$ROOT/build/horizon-probe" "$payload/"
 if [[ $kind == game ]]; then
     install -m 755 "$ROOT/port/Horizon TrimUI.sh" "$roms/"
@@ -45,15 +45,14 @@ if [[ $kind == game ]]; then
     cp "$ROOT"/patches/*.patch "$payload/licenses/"
     printf '%s\n' \
         "Horizon R36H $HORIZON_REV" \
-        'Código correspondente: horizon-trimui-arm64-source.tar.gz + patches deste port.' \
-        'Código ALSA: https://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.4-1.1.dsc' \
-        'Código libudev: https://deb.debian.org/debian/pool/main/s/systemd/systemd_247.3-7+deb11u5.dsc' > "$payload/licenses/SOURCES.txt"
+        'Corresponding source and patches are in horizon-trimui-arm64-source.tar.gz.' \
+        'ALSA source: https://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.4-1.1.dsc' \
+        'libudev source: https://deb.debian.org/debian/pool/main/s/systemd/systemd_247.3-7+deb11u5.dsc' > "$payload/licenses/SOURCES.txt"
 fi
 cp "$ROOT/port/defaults/"*.txt "$payload/defaults/"
-cp "$ROOT/README.md" "$stage/LEIA-ME.md"
-cp "$ROOT"/{BUILD,PROGRESS}.md "$stage/"
-printf 'Cole nesta pasta os recursos preparados da sua cópia de Minecraft 26.3.\n' > "$payload/resources/LEIA-ME.txt"
-(cd "$stage" && zip -X -q -r "$stage/$name.zip" Roms Data LEIA-ME.md BUILD.md PROGRESS.md)
+cp "$ROOT"/{README,BUILD,PROGRESS}.md "$stage/"
+printf 'Copy the prepared resources from your own Minecraft Java Edition 26.3 installation into this folder.\n' > "$payload/resources/README.txt"
+(cd "$stage" && zip -X -q -r "$stage/$name.zip" Roms Data README.md BUILD.md PROGRESS.md)
 unzip -tq "$stage/$name.zip"
 mv -f "$stage/$name.zip" "$ROOT/dist/"
 (cd "$ROOT/dist" && sha256sum "$name.zip" > "$name.zip.sha256")

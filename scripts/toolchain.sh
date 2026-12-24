@@ -75,7 +75,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
             fi
             ;;
         *)
-            printf 'Uso: %s {source|rust|zig|sysroot}\n' "$0" >&2
+            printf 'Usage: %s {source|rust|zig|sysroot}\n' "$0" >&2
             exit 2
             ;;
     esac

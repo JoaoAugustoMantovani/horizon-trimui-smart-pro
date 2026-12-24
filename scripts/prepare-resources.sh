@@ -6,7 +6,7 @@ build_only=false
 if [[ ${1:-} == --build-only && $# -eq 1 ]]; then
     build_only=true
 elif [[ $# -lt 3 || ( $1 != --minecraft-dir && $1 != --prism-dir ) ]]; then
-    echo "Uso: $0 --minecraft-dir PASTA_MINECRAFT PASTA_DE_SAÍDA [argumentos do horizon-prepare]" >&2
+    echo "Usage: $0 {--minecraft-dir|--prism-dir} GAME_DIR OUTPUT_DIR [horizon-prepare arguments]" >&2
     exit 2
 else
     kind=$1

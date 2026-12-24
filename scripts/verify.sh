@@ -8,7 +8,7 @@ for binary in build/horizon-probe build/horizon-official; do
     [[ -f "$binary" ]] || continue
     readelf -h "$binary" | grep 'Machine:.*AArch64'
     version=$(readelf -V "$binary" | sed -n 's/.*Name: GLIBC_\([0-9.]*\).*/\1/p' | sort -Vu | tail -1)
-    printf '%s requer glibc %s\n' "$binary" "$version"
+    printf '%s requires glibc %s\n' "$binary" "$version"
     [[ -n "$version" && $(printf '%s\n' "$version" 2.33 | sort -V | tail -1) == 2.33 ]]
 done
 
@@ -28,7 +28,7 @@ if [[ -x build/horizon-official ]] && command -v qemu-aarch64 >/dev/null &&
     grep -m1 -- '--resources PATH' "$ROOT/logs/qemu-help.log"
     if "${runner[@]}" --offscreen --game-dir "$scratch/game" --resources "$scratch/resources" \
             > "$ROOT/logs/qemu-empty-resources.log" 2>&1; then
-        echo 'Horizon deveria informar que faltam recursos' >&2
+        echo 'Horizon should have reported missing resources.' >&2
         exit 1
     fi
     grep -F 'no horizon-resources.json' "$ROOT/logs/qemu-empty-resources.log"

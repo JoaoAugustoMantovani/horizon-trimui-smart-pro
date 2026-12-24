@@ -1,7 +1,7 @@
-# Pacotes CrossMix
+# CrossMix packages
 
-`horizon-trimui-diagnostico-arm64.zip` testa a apresentação EGL e lê os controles.
+- `horizon-trimui-arm64.zip` contains the experimental game build and the diagnostics.
+- `horizon-trimui-diagnostics-arm64.zip` contains the standalone EGL and controller diagnostics.
+- `horizon-trimui-arm64-source.tar.gz` contains the corresponding LGPL game source, patches, and build scripts.
 
-`horizon-trimui-arm64.zip` é o pacote experimental do jogo quando a compilação termina. `horizon-trimui-arm64-source.tar.gz` contém a base LGPL correspondente ao jogo, usada com os patches e scripts deste repositório.
-
-Extraia o ZIP escolhido na raiz do cartão e siga o [guia de instalação](../README.md).
+Extract your chosen ZIP to the root of the microSD card. [Installation guide](../README.md)

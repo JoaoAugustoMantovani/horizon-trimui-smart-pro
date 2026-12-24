@@ -9,7 +9,7 @@ readelf -h -l -d -V "$ROOT/build/horizon-probe" > "$ROOT/logs/probe-elf.log"
 if command -v qemu-aarch64 >/dev/null && [[ -d /usr/aarch64-linux-gnu ]]; then
     qemu-aarch64 -L /usr/aarch64-linux-gnu "$ROOT/build/horizon-probe" --help
     if qemu-aarch64 -L /usr/aarch64-linux-gnu "$ROOT/build/horizon-probe" --egl /nonexistent/libEGL.so.1; then
-        echo 'O diagnóstico aceitou uma biblioteca inexistente' >&2
+        echo 'The diagnostic unexpectedly accepted a missing EGL library.' >&2
         exit 1
     else
         [[ $? == 1 ]]

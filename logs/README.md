@@ -1,5 +1,5 @@
-# Registros locais
+# Local logs
 
-`build.log` contém a execução de Cargo. `horizon-elf.log` e `probe-elf.log` contêm os cabeçalhos, bibliotecas e versões de símbolos ARM64. A preparação de recursos tem log próprio porque pode registrar caminhos da instalação do usuário.
+`build.log` contains Cargo output. `horizon-elf.log` and `probe-elf.log` contain the ARM64 ELF headers, library dependencies, and symbol versions. Resource preparation has its own log because it may contain local installation paths.
 
-No console, recolha `Data/ports/horizon-trimui/logs/probe.log`, `game.log`, `startup.json` e, quando houver, `home/logs/latest.log`.
+On the console, collect `probe.log`, `game.log`, and `startup.json` from `Data/ports/horizon-trimui/logs/`. Include `Data/ports/horizon-trimui/home/logs/latest.log` if it exists.

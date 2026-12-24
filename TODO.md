@@ -1,8 +1,8 @@
-# Próxima rodada
+# Next steps
 
-- [ ] Executar o diagnóstico pelo menu PORTS do CrossMix e confirmar os três quadros de cor.
-- [ ] Confirmar os eventos dos dois analógicos, D-pad, A/B/X/Y, ombros e Start/Select. Conferir o mapeamento em tela e o reconhecimento do dispositivo pelo gilrs.
-- [ ] Abrir o Horizon sem recursos para confirmar a inicialização do renderer na PowerVR.
-- [ ] Preparar recursos de uma cópia legítima 26.3, criar um mundo de teste e confirmar movimento, câmera, salvamento e reabertura.
-- [ ] Medir carga inicial, pico de RSS, zram em uso e tempo por quadro. Em caso de falha, identificar o último estágio no log e testar uma mudança de cada vez.
-- [ ] Testar KNULLI ou muOS no mesmo hardware se surgir um bloqueio específico do CrossMix.
+- [ ] Run Horizon Diagnostics from the CrossMix PORTS menu and confirm all three colors appear.
+- [ ] Verify events from both analog sticks, the D-pad, A/B/X/Y, shoulder buttons, and Start/Select. Confirm gilrs recognizes the device and the on-screen layout matches the physical controls.
+- [ ] Start Horizon with an empty resource folder to check renderer initialization on PowerVR.
+- [ ] Prepare resources from a legitimate copy of Minecraft Java Edition 26.3. Create a test world and verify movement, camera controls, saving, and reopening it.
+- [ ] Measure initial load time, peak RSS, zram usage, and frame time. If a test fails, locate the last stage in the log and test one change at a time.
+- [ ] Test KNULLI or muOS on the same hardware if a CrossMix-specific issue blocks progress.

@@ -1,41 +1,41 @@
-# Horizon para TrimUI Smart Pro
+# Horizon for TrimUI Smart Pro
 
-Port experimental do Horizon R36H para o TrimUI Smart Pro (TG5040) com CrossMix OS. O executável usa Linux AArch64 e o driver EGL/OpenGL ES do firmware. A conversão dos recursos é feita de uma cópia do Minecraft Java Edition 26.3 que você já possui. A execução do jogo e do mundo local acontece no console.
+An experimental port of Horizon R36H for the TrimUI Smart Pro (TG5040) running CrossMix OS. The game runs locally on Linux AArch64 using the firmware's EGL/OpenGL ES driver. Preparing game resources requires your own copy of Minecraft Java Edition 26.3.
 
-## Instalação no CrossMix
+## Install on CrossMix
 
-1. Extraia o ZIP de `dist/` na raiz do microSD. Mescle as pastas `Roms/PORTS` e `Data/ports` existentes.
-2. Atualize a lista de jogos no CrossMix e abra **PORTS → Horizon Diagnostico**. A tela deve mostrar vermelho, verde e azul, nessa ordem. Mexa nos dois analógicos e pressione o D-pad, A/B/X/Y, L1/L2/R1/R2, Start e Select durante o teste de entrada.
-3. Consulte `Data/ports/horizon-trimui/logs/probe.log`. O resultado esperado é `EGL=0 controles=0`. Confira também os eventos de cada botão.
-4. Se o ZIP inclui o jogo, abra **Horizon TrimUI**. Com a pasta de recursos vazia, o launcher encerra a prévia após 45 segundos. Depois siga a preparação abaixo e crie um mundo novo para verificar menu, carregamento, movimento, câmera e salvamento.
+1. Extract the ZIP from `dist/` to the root of the microSD card. Merge it with the existing `Roms/PORTS` and `Data/ports` folders.
+2. Refresh the CrossMix game list and open **PORTS → Horizon Diagnostics**. The screen should show red, green, and blue in that order. Move both analog sticks and press the D-pad, A/B/X/Y, L1/L2/R1/R2, Start, and Select during the input test.
+3. Check `Data/ports/horizon-trimui/logs/probe.log`. The expected result is `EGL=0 controls=0`. Check the events for each physical control as well.
+4. If you installed the game ZIP, open **Horizon TrimUI**. With an empty resource folder, the launcher requests that the preview exit after 45 seconds. Then prepare your resources and create a test world to check the menu, world loading, movement, camera, and saving.
 
-O ZIP de diagnóstico instala apenas a entrada **Horizon Diagnostico**. O ZIP do jogo instala as duas entradas. Use um firmware TrimUI com glibc 2.33 ou posterior. O launcher usa `/usr/lib/libEGL.so.1` ou `/usr/lib/libEGL.so` e grava os logs na pasta do port.
+The diagnostics ZIP installs **Horizon Diagnostics**. The game ZIP installs both menu entries. Use TrimUI firmware with glibc 2.33 or later. The launcher uses `/usr/lib/libEGL.so.1` or `/usr/lib/libEGL.so` and writes logs to the port folder.
 
-## Recursos do jogo
+## Prepare game resources
 
-Abra Minecraft Java Edition **26.3** até o menu no seu launcher para ter os arquivos da instalação. Para conversão em Linux ou WSL, use Java 25 e o procedimento do [BUILD.md](BUILD.md). O conversor lê os recursos locais. Quando a preparação da instalação oficial pedir o JAR de servidor, passe o JAR 26.3 já obtido por você com `--server-jar`.
+Launch Minecraft Java Edition **26.3** and let it reach the main menu so your launcher has the installation files. Use Java 25 on Linux or WSL and follow the build instructions. The converter reads the local installation. If conversion of the official installation asks for the server JAR, pass your local 26.3 server JAR with `--server-jar`. [Build instructions](BUILD.md)
 
-```bash
-bash scripts/prepare-resources.sh --minecraft-dir /caminho/.minecraft /caminho/recursos
-```
+~~~bash
+bash scripts/prepare-resources.sh --minecraft-dir /path/to/.minecraft /path/to/resources
+~~~
 
-Use `--prism-dir` para uma instalação Prism Launcher ou instância compatível. O argumento `--java-home` seleciona o JDK. Copie o **conteúdo** da pasta de saída para `Data/ports/horizon-trimui/resources/`. Mantenha seus recursos e mundos no seu cartão. Os mundos ficam em `Data/ports/horizon-trimui/game/saves/`.
+Use `--prism-dir` for a Prism Launcher installation or compatible instance. Use `--java-home` to select the JDK. Copy the **contents** of the output folder to `Data/ports/horizon-trimui/resources/`. Keep your game resources and worlds on your card. World saves are in `Data/ports/horizon-trimui/game/saves/`.
 
-## Controles iniciais
+## Default controls
 
-O jogo herda a entrada evdev e o mapeamento do Horizon R36H via gilrs. No CrossMix, o launcher usa a descoberta direta de dispositivos via inotify. Os nomes em tela seguem as posições do padrão Xbox. Confirme os rótulos físicos no diagnóstico.
+The port inherits evdev input and controller mappings from Horizon R36H through gilrs. On CrossMix, the launcher discovers devices directly through inotify. On-screen button labels follow Xbox button positions. Use the diagnostics to identify the physical buttons.
 
-| Controle | Ação |
+| Control | Action |
 | --- | --- |
-| Analógico esquerdo / direito | Movimento / câmera |
-| A/B/X/Y, por posição | Sul pula/confirma, leste volta, oeste troca item da mão secundária, norte abre inventário |
-| D-pad | Navegação. Para cima abre chat, para baixo solta item, para esquerda seleciona o bloco, para direita abre o menu radial |
-| L1 / R1 | Slot anterior / próximo |
-| L2 / R2 | Usar / atacar |
-| Start / Select | Pausa / perspectiva |
+| Left / right stick | Move / look |
+| A/B/X/Y by position | South jumps or confirms, east goes back, west swaps the off-hand item, and north opens the inventory |
+| D-pad | Navigate menus. Up opens chat, down drops an item, left picks the targeted block, and right opens the radial menu |
+| L1 / R1 | Previous / next hotbar slot |
+| L2 / R2 | Use / attack |
+| Start / Select | Pause / change perspective |
 
-Para sair, salve e feche o mundo pelo menu de pausa, depois use a opção de sair do Horizon. Configurações iniciais são copiadas no primeiro lançamento. O perfil usa 2 chunks de visão, 3 de simulação, 640 × 360 internos em painel 1280 × 720, até 30 FPS e áudio desativado. O log registra RSS, pico de RSS, swap, inicialização e erros.
+To quit, save and close the world from the pause menu, then choose the option to quit Horizon. The launcher copies the initial settings on first launch. The profile uses a render distance of 2 chunks, a simulation distance of 3 chunks, an internal resolution of 640 × 360 on the 1280 × 720 panel, a 30 FPS cap, and audio disabled. Logs record RSS, peak RSS, swap usage, startup, and errors.
 
-## Compilação e estado
+## Build and status
 
-Veja [BUILD.md](BUILD.md) para reproduzir o build e [PROGRESS.md](PROGRESS.md) para as evidências. EGL, entrada física, menu CrossMix e gameplay precisam de validação no TrimUI real.
+EGL output, physical controls, launch from the CrossMix menu, and gameplay still need validation on a TrimUI Smart Pro. [Build instructions](BUILD.md) · [Progress and test results](PROGRESS.md)

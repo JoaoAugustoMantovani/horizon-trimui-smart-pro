@@ -18,7 +18,7 @@ cat /proc/swaps
 ls -ld /dev/fb0 /dev/dri /dev/input /dev/pvrsrvkm 2>/dev/null || true
 cat /proc/bus/input/devices 2>/dev/null || true
 if [ "$(uname -m)" != aarch64 ]; then
-    echo 'Este pacote requer Linux AArch64.'
+    echo 'This package requires AArch64 Linux.'
     exit 65
 fi
 
@@ -39,12 +39,12 @@ if [ "$mode" = probe ]; then
     input=0
     ./horizon-probe --egl "$HORIZON_PVR_EGL" || video=$?
     ./horizon-probe --input || input=$?
-    printf 'Resultado: EGL=%s controles=%s\n' "$video" "$input"
+    printf 'Result: EGL=%s controls=%s\n' "$video" "$input"
     [ "$video" -eq 0 ] && [ "$input" -eq 0 ]
     exit $?
 fi
 if [ ! -f ./horizon-official ]; then
-    echo 'Build do Horizon ausente. Abra Horizon Diagnostico para testar EGL e controles.'
+    echo 'The Horizon executable is missing. Open Horizon Diagnostics to test EGL and controls.'
     exit 66
 fi
 
@@ -65,14 +65,14 @@ export HORIZON_CONTROLLER_LOG=1 HORIZON_FRAME_LOG=10 RUST_BACKTRACE=1
 export HORIZON_STARTUP_TRACE="$base/logs/startup.json"
 export HORIZON_NO_AUDIO=1
 # The upstream guest runtime needs 136 MiB of virtual stack address space.
-ulimit -S -s 147456 || echo 'Horizon verificará a reserva de pilha do processo.'
+ulimit -S -s 147456 || echo 'Horizon will check the process stack limit.'
 
 chmod u+x ./horizon-official
 ./horizon-official --resources "$base/resources" --game-dir "$base/game" --fullscreen &
 game_pid=$!
 preview_pid=
 if [ ! -f resources/horizon-resources.json ]; then
-    echo 'Prévia sem manifesto de recursos. O launcher solicitará a saída em 45 segundos.'
+    echo 'The preview is running without a resource manifest and will be asked to exit in 45 seconds.'
     (sleep 45; kill -TERM "$game_pid" 2>/dev/null || true) &
     preview_pid=$!
 fi
@@ -91,7 +91,7 @@ kill "$monitor_pid" 2>/dev/null || true
 if [ -n "$preview_pid" ]; then
     kill "$preview_pid" 2>/dev/null || true
 fi
-printf 'Horizon saiu com código %s\n' "$result"
+printf 'Horizon exited with code %s\n' "$result"
 if [ "$result" -eq 137 ]; then
     dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -n 12
 fi

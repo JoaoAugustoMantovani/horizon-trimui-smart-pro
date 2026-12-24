@@ -30,7 +30,7 @@ enum {
 
 static int graphics(const char *library) {
     alarm(15);
-    printf("EGL: carregando %s\n", library);
+    printf("EGL: loading %s\n", library);
     void *egl = dlopen(library, RTLD_NOW | RTLD_LOCAL);
     if (!egl) {
         fprintf(stderr, "%s: %s\n", library, dlerror());
@@ -51,7 +51,7 @@ static int graphics(const char *library) {
     GLProc (*proc)(const char *) = dlsym(egl, "eglGetProcAddress");
     if (!display_for || !initialize || !choose || !bind || !window || !context
         || !current || !swap || !destroy_surface || !destroy_context || !terminate || !error || !proc) {
-        fprintf(stderr, "EGL incompleto\n");
+        fprintf(stderr, "The EGL library is missing required functions\n");
         dlclose(egl);
         return 1;
     }
@@ -73,7 +73,7 @@ static int graphics(const char *library) {
     if (!(surface = window(display, config, NULL, surface_attrs))) goto done;
     stage = "eglCreateContext/eglMakeCurrent";
     if (!(ctx = context(display, config, NULL, context_attrs)) || !current(display, surface, surface, ctx)) goto done;
-    stage = "funções GLES";
+    stage = "GLES function lookup";
     const unsigned char *(*str)(unsigned) = (void *)proc("glGetString");
     void (*clear_color)(float, float, float, float) = (void *)proc("glClearColor");
     void (*clear)(unsigned) = (void *)proc("glClear");
@@ -87,7 +87,7 @@ static int graphics(const char *library) {
         if (!swap(display, surface)) goto done;
         sleep(1);
     }
-    puts("EGL: três quadros apresentados");
+    puts("EGL: presented three frames");
     rc = 0;
 done:
     if (rc) fprintf(stderr, "%s: EGL 0x%x\n", stage, error());
@@ -120,16 +120,16 @@ static int controls(void) {
                 continue;
             }
             ioctl(fd, EVIOCGNAME(sizeof name - 1), name);
-            printf("Controle %zu: %s (%s)\n", (size_t)used, name, devices.gl_pathv[i]);
+            printf("Controller %zu: %s (%s)\n", (size_t)used, name, devices.gl_pathv[i]);
             pads[used++] = (struct pollfd){.fd = fd, .events = POLLIN};
         }
     }
     globfree(&devices);
     if (!used) {
-        fprintf(stderr, "Nenhum controle evdev acessível com BTN_SOUTH\n");
+        fprintf(stderr, "No accessible evdev controller with BTN_SOUTH was found\n");
         return 2;
     }
-    puts("Mexa nos analógicos e pressione os botões por 15 segundos.");
+    puts("Move the analog sticks and press the buttons during the next 15 seconds.");
     struct timespec start, now;
     clock_gettime(CLOCK_MONOTONIC, &start);
     do {
@@ -148,14 +148,14 @@ static int controls(void) {
         clock_gettime(CLOCK_MONOTONIC, &now);
     } while (now.tv_sec - start.tv_sec < 15);
     for (nfds_t i = 0; i < used; i++) close(pads[i].fd);
-    printf("Eventos recebidos: %d\n", seen);
+    printf("Events received: %d\n", seen);
     return seen ? 0 : 2;
 }
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (argc == 2 && !strcmp(argv[1], "--help")) {
-        puts("horizon-probe --egl CAMINHO | --input");
+        puts("horizon-probe --egl PATH | --input");
         return 0;
     }
     if (argc == 3 && !strcmp(argv[1], "--egl")) return graphics(argv[2]);
