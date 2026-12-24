@@ -7,4 +7,4 @@
 
 Extract your chosen ZIP to the root of the microSD card. [Installation guide](../README.md)
 
-The optional `horizon-trimui-momawd-test.zip` adds the rebuilt Momawd mod to an existing game installation. [Mod installation and A/B test](../port/MOMAWD-TEST.md)
+The optional `horizon-trimui-momawd-crossmix.zip` updates an existing game installation with the client, launcher, and rebuilt Momawd mod. [Mod installation and A/B test](../port/MOMAWD-TEST.md)

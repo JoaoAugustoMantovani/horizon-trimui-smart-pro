@@ -1,0 +1,17 @@
+diff --git a/crates/horizon-mod-wasm/src/lib.rs b/crates/horizon-mod-wasm/src/lib.rs
+index 58cd3dc6..ae367d9c 100644
+--- a/crates/horizon-mod-wasm/src/lib.rs
++++ b/crates/horizon-mod-wasm/src/lib.rs
+@@ -502,7 +502,11 @@ pub fn load_installed(
+     let game_dir = &launch.context.game_dir;
+     let dev = &launch.context.dev_mods;
+     let budget = compile_budget::CompileBudget::read(launch, player_dir);
+-    let mut cache = module_cache::ModuleCache::new(game_dir.join(module_cache::CACHE_DIR));
++    let cache_root = std::env::var_os("HORIZON_WASM_CACHE_ROOT")
++        .map(std::path::PathBuf::from)
++        .filter(|path| path.is_absolute());
++    let cache_dir = cache_root.as_deref().unwrap_or(game_dir);
++    let mut cache = module_cache::ModuleCache::new(cache_dir.join(module_cache::CACHE_DIR));
+     if let Ok(budget) = budget.as_ref() {
+         cache.budget = *budget;
+     }

@@ -38,8 +38,8 @@ for patch in "$ROOT"/patches/*.patch; do
     fi
 done
 
-cargo "+$RUST_VERSION" build --locked --profile fast --target "$TARGET" \
-    -p horizon-official --bin horizon-official "$@"
+cargo "+$RUST_VERSION" rustc --locked --profile fast --target "$TARGET" \
+    -p horizon-official --bin horizon-official "$@" -- '-Clink-arg=-Wl,-rpath,$ORIGIN/lib'
 aarch64-linux-gnu-strip -o "$ROOT/build/horizon-official" \
     "$CARGO_TARGET_DIR/$TARGET/fast/horizon-official"
 readelf -h -l -d -V "$ROOT/build/horizon-official" > "$ROOT/logs/horizon-elf.log"

@@ -9,5 +9,5 @@
 
 - [ ] After testing the low-memory profile, run the optional Momawd add-on on the device and compare frame pacing and peak RSS with the same settings and route.
 
-- [ ] Validate the larger HUD atlas on the TrimUI and check peak RSS during world entry.
-- [ ] Test a private WebAssembly cache on a CrossMix filesystem that enforces ownership and write permissions before enabling the Momawd add-on on the device.
+- [x] Validate startup with the larger HUD atlas on the TrimUI with the mod disabled.
+- [ ] Verify that the CrossMix update loads Momawd using its private WebAssembly cache on the TrimUI.

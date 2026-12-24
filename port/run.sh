@@ -70,6 +70,17 @@ export HORIZON_NO_AUDIO=1
 # The upstream guest runtime needs 136 MiB of virtual stack address space.
 ulimit -S -s 147456 || echo 'Horizon will check the process stack limit.'
 
+# SD card mounts can lack the permission checks the Wasm compiler requires.
+if [ -d game/horizon-mods ] && [ -z "${HORIZON_WASM_CACHE_ROOT:-}" ]; then
+    if wasm_cache=$(mktemp -d /tmp/horizon-wasm.XXXXXXXX); then
+        export HORIZON_WASM_CACHE_ROOT="$wasm_cache"
+        printf 'Wasm cache: %s\n' "$wasm_cache"
+        trap 'rm -rf -- "$wasm_cache"' 0
+    else
+        echo 'Horizon could not create its private WebAssembly cache in /tmp.'
+    fi
+fi
+
 chmod u+x ./horizon-official
 ./horizon-official --resources "$base/resources" --game-dir "$base/game" --fullscreen &
 game_pid=$!
